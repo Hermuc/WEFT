@@ -57,7 +57,18 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 
 - **Steam Accounts Support**: Add your own Steam account — one sign-in powers both Workshop browsing and downloads (Steam Guard supported).
 - **Progress Tracking**: Real-time progress display (amount downloaded) and download cancellation.
+- **Watch While Downloading**: Stream video wallpapers while they download (requires mpv or VLC; configure the player and chunk cache in Settings → Video).
 - **Auto-Apply**: Optional feature to automatically apply the latest downloaded wallpaper.
+
+</details>
+
+<details>
+<summary><b>Phone Sync (Built-in ADB)</b></summary>
+
+- **USB + ADB sync**: Push downloaded video wallpapers (mp4) to an Android phone; default directory `/sdcard/.WEFT`.
+- **Queue & progress**: Queued smallest-first and transferred one file at a time, with pause, progress and logs.
+- **Size filter & auto-sync**: Set min/max size (MB), and let WEFT sync on startup or queue newly downloaded videos automatically.
+- **Video wallpapers only**: Scene/web wallpapers cannot be reproduced on a phone.
 
 </details>
 
@@ -83,7 +94,7 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 <details>
 <summary><b>Customization & Hotkeys</b></summary>
 
-- **UI Themes**: 6 interface themes and 10 custom accent colors.
+- **UI Themes**: 5 interface themes and 10 custom accent colors.
 - **Global Hotkeys**: Customizable keyboard shortcuts to control playback, navigate pages, and open views.
 - **Localization**: Interface available in English and Simplified Chinese — on first launch the app auto-detects your operating system language (falling back to English), and you can switch it any time in Settings → General.
 
@@ -213,14 +224,14 @@ WEFT/
 │   │   ├── layout/                   # App layout components (Sidebar, TitleBar, TopBar)
 │   │   ├── settings/                 # Settings components (General, Accounts, Video, Hotkeys, SettingsDialog)
 │   │   ├── tasks/                    # Task drawer component (TasksDrawer)
-│   │   ├── views/                    # Views/screens (Workshop, Collections, Installed, Author)
+│   │   ├── views/                    # Views/screens (Workshop, Collections, Installed, Author, Sync)
 │   │   └── workshop/                 # Workshop components (Card, FilterBar, Pagination)
 │   ├── e2e/                          # UI & integration tests (Vitest + Tauri mock)
 │   ├── hooks/                        # React hooks (useWallpaperActions, useTheme, useBootstrap, useHotkeys, etc.)
 │   ├── i18n/                         # Type-safe i18n system
 │   │   ├── languages.ts              # Single source of truth: supported locales registry
 │   │   ├── system-language.ts        # Pure helpers: OS/browser language detection & normalization
-│   │   └── locales/                  # Translation source files (en.ts, ru.ts, zh.ts)
+│   │   └── locales/                  # Translation source files (en.ts, zh.ts)
 │   ├── lib/                          # Utility helpers (errors, logger, tauri, tauri-mock, workshop)
 │   ├── stores/                       # Zustand stores (app, dotnet, filters, hotkeys/, etc.)
 │   └── types/                        # TypeScript types (workshop.ts)
@@ -232,7 +243,9 @@ WEFT/
         │   ├── accounts.rs           # Account management commands
         │   ├── download.rs           # Download orchestration commands
         │   ├── extract.rs            # Extraction commands (RePKG)
-        │   ├── steam.rs              # Steam login, cookies & webview commands
+        │   ├── steam/                # Steam login, cookies & webview commands
+        │   ├── sync.rs               # Built-in ADB phone sync commands
+        │   ├── video_stream.rs       # "Watch while downloading" commands
         │   ├── we.rs                 # Wallpaper Engine commands (install, apply, control)
         │   └── ...                   # Metadata, config, i18n, autoupdate commands, etc.
         ├── config/                   # Configuration management
@@ -240,9 +253,10 @@ WEFT/
         │   └── metadata.rs           # Metadata caching service
         ├── core/                     # Core app logic
         │   ├── app_state.rs          # Global application state (AppState)
-        │   ├── errors.rs             # Structured error types & formatting
+        │   ├── legacy.rs             # Legacy-name data directory & storage migration
         │   ├── logger.rs             # Rotating file logger setup
-        │   └── runtime.rs            # Portable .NET runtime manager
+        │   ├── runtime.rs            # Portable .NET runtime manager
+        │   └── shutdown.rs           # Unified shutdown coordinator
         ├── plugins/                  # External utility plugins
         │   ├── plugin_manager.rs     # Plugin download & updates logic
         │   └── plugin_paths.rs       # External binary path resolution
@@ -251,6 +265,8 @@ WEFT/
         │   ├── workshop/             # Steam Workshop scraper, parser & webview handler
         │   ├── download.rs           # Wrapper service for DepotDownloader
         │   ├── extract.rs            # Wrapper service for RePKG extractor
+        │   ├── sync/                 # Built-in ADB phone sync (scan, queue, transfer)
+        │   ├── video_stream/         # "Watch while downloading" (chunk fetching, disk cache)
         │   ├── we_client.rs          # Wallpaper Engine API and monitor integration service
         │   └── ...                   # i18n, translator, metadata services, etc.
         ├── lib.rs                    # Tauri context & builder setup
@@ -275,6 +291,8 @@ Configuration files and plugins are stored in:
 | `EBWebView/` | App data |
 | `plugins/` | Auto-downloaded plugins (DepotDownloaderMod, RePKG) |
 | `dotnet/` | Portable .NET Runtime 9.0.17 (if needed) |
+| `sync-state.json` | Phone sync state (synced file records) |
+| `video-cache/` | "Watch while downloading" video chunk cache |
 | `.log` | App log file |
 
 ---

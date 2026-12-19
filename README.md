@@ -57,7 +57,18 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 
 - **Steam 账号支持**：添加你自己的 Steam 账号，一次登录同时用于浏览创意工坊和下载（支持 Steam 令牌）。
 - **进度跟踪**：实时显示下载进度（已下载量），并可取消下载。
+- **边下边看**：视频壁纸下载过程中可边下边播放（需要 mpv 或 VLC，可在「设置 → 视频」中配置播放器与分块缓存）。
 - **自动应用**：可选功能，自动应用最新下载完成的壁纸。
+
+</details>
+
+<details>
+<summary><b>手机同步（内置 ADB）</b></summary>
+
+- **USB + ADB 同步**：将已下载的视频壁纸（mp4）同步到 Android 手机，默认目录 `/sdcard/.WEFT`。
+- **队列与进度**：按体积升序排队、单文件逐个传输，支持暂停、进度与日志查看。
+- **体积过滤与自动同步**：可设置最小/最大体积（MB），并支持 WEFT 启动时自动同步、新下载完成后自动排队。
+- **仅视频壁纸**：scene/web 壁纸无法在手机端还原，不同步。
 
 </details>
 
@@ -83,7 +94,7 @@ https://github.com/user-attachments/assets/45bf371d-6b76-4ecc-93d5-9bc8d95c467a
 <details>
 <summary><b>个性化与快捷键</b></summary>
 
-- **界面主题**：6 套界面主题与 10 种自定义强调色。
+- **界面主题**：5 套界面主题与 10 种自定义强调色。
 - **全局快捷键**：可自定义键盘快捷键，用于控制播放、切换页面与打开视图。
 - **多语言**：界面提供英语与简体中文——首次启动时自动检测操作系统语言（无法识别时回落英语），并可随时在「设置 → 通用」中切换。
 
@@ -213,14 +224,14 @@ WEFT/
 │   │   ├── layout/                   # 应用布局组件（Sidebar、TitleBar、TopBar）
 │   │   ├── settings/                 # 设置组件（通用、账户、视频、快捷键、设置对话框）
 │   │   ├── tasks/                    # 任务抽屉组件（TasksDrawer）
-│   │   ├── views/                    # 视图/页面（创意工坊、合集、已安装、作者）
+│   │   ├── views/                    # 视图/页面（创意工坊、合集、已安装、作者、手机同步）
 │   │   └── workshop/                 # 创意工坊组件（Card、FilterBar、Pagination）
 │   ├── e2e/                          # UI 与集成测试（Vitest + Tauri mock）
 │   ├── hooks/                        # React hooks（useWallpaperActions、useTheme、useBootstrap、useHotkeys 等）
 │   ├── i18n/                         # 类型安全 i18n 系统
 │   │   ├── languages.ts              # 唯一事实源：支持的语言注册表
 │   │   ├── system-language.ts        # 纯函数：操作系统/浏览器语言检测与归一化
-│   │   └── locales/                  # 翻译源文件（en.ts、ru.ts、zh.ts）
+│   │   └── locales/                  # 翻译源文件（en.ts、zh.ts）
 │   ├── lib/                          # 工具函数（errors、logger、tauri、tauri-mock、workshop）
 │   ├── stores/                       # Zustand 状态仓库（app、dotnet、filters、hotkeys/ 等）
 │   └── types/                        # TypeScript 类型（workshop.ts）
@@ -232,7 +243,9 @@ WEFT/
         │   ├── accounts.rs           # 账号管理命令
         │   ├── download.rs           # 下载编排命令
         │   ├── extract.rs            # 解包命令（RePKG）
-        │   ├── steam.rs              # Steam 登录、Cookie 与 webview 命令
+        │   ├── steam/                # Steam 登录、Cookie 与 webview 命令
+        │   ├── sync.rs               # 内置 ADB 手机同步命令
+        │   ├── video_stream.rs       # 视频壁纸「边下边看」命令
         │   ├── we.rs                 # Wallpaper Engine 命令（安装、应用、控制）
         │   └── ...                   # 元数据、配置、i18n、自动更新等命令
         ├── config/                   # 配置管理
@@ -240,9 +253,10 @@ WEFT/
         │   └── metadata.rs           # 元数据缓存服务
         ├── core/                     # 核心应用逻辑
         │   ├── app_state.rs          # 全局应用状态（AppState）
-        │   ├── errors.rs             # 结构化错误类型与格式化
+        │   ├── legacy.rs             # 旧名数据目录与存储的兼容迁移
         │   ├── logger.rs             # 滚动文件日志初始化
-        │   └── runtime.rs            # 便携式 .NET 运行时管理器
+        │   ├── runtime.rs            # 便携式 .NET 运行时管理器
+        │   └── shutdown.rs           # 统一关闭协调器
         ├── plugins/                  # 外部工具插件
         │   ├── plugin_manager.rs     # 插件下载与更新逻辑
         │   └── plugin_paths.rs       # 外部可执行文件路径解析
@@ -251,6 +265,8 @@ WEFT/
         │   ├── workshop/             # Steam 创意工坊抓取、解析与 webview 处理
         │   ├── download.rs           # DepotDownloader 封装服务
         │   ├── extract.rs            # RePKG 解包器封装服务
+        │   ├── sync/                 # 内置 ADB 手机同步（扫描、队列、传输）
+        │   ├── video_stream/         # 「边下边看」（分块获取、磁盘缓存）
         │   ├── we_client.rs          # Wallpaper Engine API 与显示器集成服务
         │   └── ...                   # i18n、translator、metadata 等服务
         ├── lib.rs                    # Tauri context 与 builder 初始化
@@ -275,6 +291,8 @@ WEFT/
 | `EBWebView/` | 应用数据 |
 | `plugins/` | 自动下载的插件（DepotDownloaderMod、RePKG） |
 | `dotnet/` | 便携版 .NET 运行时 9.0.17（如需要） |
+| `sync-state.json` | 手机同步状态（已同步文件记录） |
+| `video-cache/` | 「边下边看」视频分块缓存 |
 | `.log` | 应用日志文件 |
 
 ---
